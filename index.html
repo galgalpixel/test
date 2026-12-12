@@ -25,23 +25,19 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 
 <style>
 .bar{padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
-.ttl{display:flex;align-items:center;gap:10px;flex:1 1 calc(50% - 8px);max-width:calc(50% - 8px)}
-@media(max-width:700px){.ttl{flex-basis:100%;max-width:100%}}
+.ttl{display:flex;align-items:center;gap:8px 10px;flex:1 1 100%;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex:none}
+.ab{height:40px;padding:0 14px;border-radius:10px;background:#fff;color:var(--desk);font-weight:600;font-size:14px;white-space:nowrap}
+.ab.mk{background:none;color:#ff8a93;border:2px solid var(--acc)}
+.ab.mk[aria-pressed=true]{background:var(--acc);color:#fff}
+@media(max-width:600px){.prog{flex-basis:100%;order:3}.ab{padding:0 10px}}
 .ttl h1{margin:0;font-size:19px;font-weight:700;white-space:nowrap;flex:none}
-.prog{flex:1;display:flex;white-space:nowrap;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;background:#ffffff14;font-size:14px;color:#c9cfe2}
+.prog{flex:1 1 200px;display:flex;white-space:nowrap;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;background:#ffffff14;font-size:14px;color:#c9cfe2}
 .prog b{color:#fff}
 .pb{flex:1;min-width:40px;height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}
 .pb i{display:block;height:100%;width:0;background:#fff;border-radius:4px}
 .prog svg{width:16px;height:16px;flex:none}
-.gm{position:relative;flex:none}
-.gbtn{height:40px;padding:0 12px 0 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:14px;display:flex;gap:4px;align-items:center}
-.gbtn svg{width:16px;height:16px}
-.menu{position:absolute;top:46px;right:0;background:#fff;color:var(--txt);border-radius:12px;box-shadow:0 14px 34px #0006;padding:6px;min-width:210px;z-index:6}
-.menu[hidden]{display:none}
-.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:8px;font-size:15px;min-height:44px}
-.menu button:hover{background:#f0f2f7}
-.menu small{display:block;color:var(--mute);font-size:12.5px}
-#tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex:1 1 100%}
 .tl{height:44px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:7px;font-size:14px;color:#c9cfe2}
 .tl i{width:16px;height:16px;border-radius:50%;border:2px solid #ffffffaa}
 .tl svg{width:18px;height:18px}
@@ -59,14 +55,13 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .o.no{background:var(--acc);border-color:var(--acc);color:#fff}
 .o.on.ok{background:#4fd18b;border-color:#4fd18b;color:#0b2a17}
 .o:disabled{cursor:default}
-@media(max-width:1500px){.tl span{display:none}.tl{padding:0 10px}}@media(max-width:600px){.nv{padding:0 12px}}
+@media(max-width:980px){.tl span{display:none}.tl{padding:0 10px}}@media(max-width:600px){.nv{padding:0 12px}}
 </style>
 <header class="bar">
   <div class="ttl">
     <h1 id="title"></h1>
     <button class="prog" id="prog" aria-label="문제 목록 열기"><span id="ptxt"></span><span class="pb"><i id="pbar"></i></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
-    <div class="gm"><button class="gbtn" id="gbtn" aria-haspopup="true" aria-expanded="false">채점<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="menu" id="menu" hidden><button data-m="one">이 문제만 채점<small>지금 보는 문제의 답을 확인해요</small></button><button data-m="done">푼 문제만 채점<small>답을 고른 문제를 모두 확인해요</small></button><button data-m="mark" id="mkbtn">오답 마크</button></div></div>
+    <div class="acts"><button class="ab" id="g1">이 문제 채점</button><button class="ab" id="g2">푼 문제 채점</button><button class="ab mk" id="mkbtn" aria-pressed="false">오답 마크</button></div>
   </div>
   <div id="tools" role="toolbar" aria-label="필기 도구"></div>
 </header>
@@ -241,7 +236,7 @@ function render(){
  }else $('expw').hidden=true;
  $('prev').disabled=cur===0;
  $('next').textContent=cur<Q.length-1?'다음':(allG()?'결과 보기':'채점하기');
- $('mkbtn').innerHTML=S.mk[q.id]?'오답 마크 해제<small>이 문제의 표시를 지워요</small>':'오답 마크<small>다시 볼 문제로 표시해요</small>';
+ $('mkbtn').setAttribute('aria-pressed',!!S.mk[q.id]);
  progress();
  requestAnimationFrame(fit);
 }
@@ -387,15 +382,9 @@ function toggleMark(){
  if(S.mk[q.id])delete S.mk[q.id];else S.mk[q.id]=true;
  save();render();toast(S.mk[q.id]?'오답 마크했어요':'오답 마크를 지웠어요');
 }
-const menu=$('menu');
-function menuOpen(v){menu.hidden=!v;$('gbtn').setAttribute('aria-expanded',v)}
-$('gbtn').addEventListener('click',e=>{e.stopPropagation();menuOpen(menu.hidden)});
-menu.addEventListener('click',e=>{
- const b=e.target.closest('[data-m]');if(!b)return;
- menuOpen(false);
- ({one:gradeOne,done:gradeDone,mark:toggleMark})[b.dataset.m]();
-});
-document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.gm'))menuOpen(false)});
+$('g1').addEventListener('click',gradeOne);
+$('g2').addEventListener('click',gradeDone);
+$('mkbtn').addEventListener('click',toggleMark);
 function showRes(){
  const G=Q.filter(isG),ok=G.filter(q=>S.ans[q.id]===q.ans).length;
  const cut=s=>s.length>32?s.slice(0,32)+'…':s;
@@ -412,7 +401,7 @@ $('rescard').addEventListener('click',e=>{
  if(e.target.closest('#again'))ask('답, 채점, 필기를 모두 지우고 1번부터 다시 풀까요? 오답 마크는 남겨 둬요.',()=>{S={ans:{},ink:{},gr:{},mk:S.mk,cur:0};for(const k in hist)delete hist[k];$('res').hidden=true;go(0)});
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){$('res').hidden=true;$('dlg').hidden=true;$('lst').hidden=true;menuOpen(false)}
+ if(e.key==='Escape'){$('res').hidden=true;$('dlg').hidden=true;$('lst').hidden=true}
  if(!$('res').hidden||!$('dlg').hidden||!$('lst').hidden)return;
  if(e.key==='ArrowRight'&&cur<Q.length-1)go(cur+1);
  if(e.key==='ArrowLeft'&&cur>0)go(cur-1);
