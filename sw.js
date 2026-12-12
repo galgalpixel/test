@@ -1,9 +1,12 @@
 // 오프라인 캐시. 앱 파일을 고친 뒤 올릴 때는 아래 버전 숫자를 하나 올려 주세요.
-const CACHE = 'penquiz-v4';
+const CACHE = 'penquiz-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache:'reload' → 브라우저에 남은 옛 파일 말고 서버에서 새로 받아 저장
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -14,8 +17,8 @@ self.addEventListener('activate', e => {
   );
 });
 
-// 저장된 것을 먼저 보여 주고, 인터넷이 되면 뒤에서 새 버전으로 갈아 둔다.
-// 글꼴(Google Fonts)도 한 번 받아 두면 오프라인에서 쓴다.
+const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no('timeout'), ms))]);
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -24,6 +27,23 @@ self.addEventListener('fetch', e => {
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!mine && !font) return;
 
+  // 앱 화면(index.html): 인터넷이 되면 항상 새로 받아 오고, 안 되면 저장본을 연다
+  const page = mine && (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
+  if (page) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await timeout(fetch(req.url, { cache: 'no-cache' }), 4000);
+        if (res && res.ok) { cache.put(req.url, res.clone()); return res; }
+      } catch (_) {}
+      return (await cache.match(req, { ignoreSearch: true })) ||
+             (await cache.match('./index.html')) ||
+             new Response('오프라인이에요. 인터넷이 될 때 한 번 열어 주세요.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    })());
+    return;
+  }
+
+  // 아이콘·글꼴 등: 저장본을 먼저 쓰고 뒤에서 새로 받아 둔다
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const hit = await cache.match(req, { ignoreSearch: mine });
@@ -32,10 +52,7 @@ self.addEventListener('fetch', e => {
         return res;
       }).catch(() => null);
       if (hit) { e.waitUntil(net); return hit; }
-      const res = await net;
-      if (res) return res;
-      if (req.mode === 'navigate') return cache.match('./index.html');
-      return new Response('', { status: 504 });
+      return (await net) || new Response('', { status: 504 });
     })
   );
 });
