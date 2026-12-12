@@ -25,13 +25,22 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 
 <style>
 .bar{padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
-.ttl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ttl h1{margin:0;font-size:19px;font-weight:700}
-.prog{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;background:#ffffff14;font-size:14px;color:#c9cfe2}
+.ttl{display:flex;align-items:center;gap:10px;flex:1 1 calc(50% - 8px);max-width:calc(50% - 8px)}
+@media(max-width:700px){.ttl{flex-basis:100%;max-width:100%}}
+.ttl h1{margin:0;font-size:19px;font-weight:700;white-space:nowrap;flex:none}
+.prog{flex:1;display:flex;white-space:nowrap;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;background:#ffffff14;font-size:14px;color:#c9cfe2}
 .prog b{color:#fff}
-.pb{width:clamp(80px,16vw,180px);height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}
+.pb{flex:1;min-width:40px;height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}
 .pb i{display:block;height:100%;width:0;background:#fff;border-radius:4px}
-.prog svg{width:16px;height:16px}
+.prog svg{width:16px;height:16px;flex:none}
+.gm{position:relative;flex:none}
+.gbtn{height:40px;padding:0 12px 0 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:14px;display:flex;gap:4px;align-items:center}
+.gbtn svg{width:16px;height:16px}
+.menu{position:absolute;top:46px;right:0;background:#fff;color:var(--txt);border-radius:12px;box-shadow:0 14px 34px #0006;padding:6px;min-width:210px;z-index:6}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:8px;font-size:15px;min-height:44px}
+.menu button:hover{background:#f0f2f7}
+.menu small{display:block;color:var(--mute);font-size:12.5px}
 #tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .tl{height:44px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:7px;font-size:14px;color:#c9cfe2}
 .tl i{width:16px;height:16px;border-radius:50%;border:2px solid #ffffffaa}
@@ -44,18 +53,20 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .nv:disabled{opacity:.35;cursor:default}
 .nv.go{background:var(--acc);color:#fff}
 #omr{display:flex;gap:clamp(8px,2.4vw,18px);align-items:center}
-.o{width:clamp(44px,8vw,54px);height:clamp(44px,8vw,54px);border-radius:50%;border:2px solid #ffffff88;font:700 19px "Noto Sans KR",sans-serif;color:#fff}
+.o{width:clamp(40px,7.2vw,48px);height:clamp(40px,7.2vw,48px);border-radius:50%;border:2px solid #ffffff88;font:700 17px "Noto Sans KR",sans-serif;color:#fff}
 .o.on{background:#fff;color:var(--desk);border-color:#fff}
 .o.ok{border-color:#4fd18b;box-shadow:0 0 0 3px #4fd18b55}
 .o.no{background:var(--acc);border-color:var(--acc);color:#fff}
 .o.on.ok{background:#4fd18b;border-color:#4fd18b;color:#0b2a17}
 .o:disabled{cursor:default}
-@media(max-width:900px){.tl span{display:none}.tl{padding:0 10px}}@media(max-width:600px){.nv{padding:0 12px}}
+@media(max-width:1500px){.tl span{display:none}.tl{padding:0 10px}}@media(max-width:600px){.nv{padding:0 12px}}
 </style>
 <header class="bar">
   <div class="ttl">
     <h1 id="title"></h1>
     <button class="prog" id="prog" aria-label="문제 목록 열기"><span id="ptxt"></span><span class="pb"><i id="pbar"></i></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+    <div class="gm"><button class="gbtn" id="gbtn" aria-haspopup="true" aria-expanded="false">채점<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="menu" id="menu" hidden><button data-m="one">이 문제만 채점<small>지금 보는 문제의 답을 확인해요</small></button><button data-m="done">푼 문제만 채점<small>답을 고른 문제를 모두 확인해요</small></button><button data-m="mark" id="mkbtn">오답 마크</button></div></div>
   </div>
   <div id="tools" role="toolbar" aria-label="필기 도구"></div>
 </header>
@@ -73,6 +84,9 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .col{max-width:860px;margin:0 auto}
 .meta{display:flex;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 12px}
 .src{border:1.5px solid var(--line);border-radius:6px;padding:1px 8px;font-size:13px}
+.mtag{color:var(--acc);font-weight:600;margin-left:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--desk);color:#fff;padding:12px 18px;border-radius:12px;z-index:7;font-size:15px;box-shadow:0 10px 26px #0005;white-space:nowrap}
+.toast[hidden]{display:none}
 .qt{font:19px/1.75 "Noto Serif KR",serif;margin:0 0 18px;padding-left:1.6em;text-indent:-1.6em}
 .qt b{display:inline-block;width:1.6em;text-indent:0}
 .box{border:1.5px solid #c9cdd8;padding:12px 16px;margin:0 0 20px;font:17px/1.7 "Noto Serif KR",serif}
@@ -121,6 +135,8 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .gb.cur{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--desk)}
 .gb.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .gb.no{background:var(--acc);border-color:var(--acc);color:#fff}
+.gb{position:relative}.gb.mk::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--acc);border:2px solid #fff}
+.gb.no.mk::after{background:#ffd60a}
 .rows{display:grid;gap:6px;margin-bottom:18px}
 .row{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto 1.6em;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;background:#f3f4f8;font-size:15px;min-height:44px;color:var(--txt)}
 .row .rt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#454a58}
@@ -132,6 +148,7 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .btn.pri{background:var(--desk);color:#fff}
 @media(max-width:520px){.row{grid-template-columns:2.2em auto auto 1.6em}.row .rt{display:none}}
 </style>
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="layer" id="lst" hidden><div class="card" id="lstcard" role="dialog" aria-label="문제 목록"></div></div>
 <div class="layer" id="res" hidden><div class="card" id="rescard" role="dialog" aria-label="채점 결과"></div></div>
 <div class="layer" id="dlg" hidden><div class="card" role="dialog" aria-modal="true"><p id="dlgmsg"></p><div class="ra"><button class="btn" id="dlgno">취소</button><button class="btn pri" id="dlgyes">채점하기</button></div></div></div>
@@ -155,7 +172,10 @@ const ictx=ink.getContext('2d'),lctx=live.getContext('2d');
 document.title=DATA.title;$('title').textContent=DATA.title;
 
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!S.ans)S={ans:{},ink:{},graded:false,cur:0};
+if(!S||!S.ans)S={ans:{},ink:{},cur:0};
+S.gr=S.gr||{};S.mk=S.mk||{};
+if(S.graded){Q.forEach(q=>S.gr[q.id]=true);delete S.graded}
+const isG=q=>!!S.gr[q.id],allG=()=>Q.every(isG);
 let cur=Math.min(S.cur||0,Q.length-1),tool='pen',finger=false,SW=1,H=1,CL=0,CW=1;
 const dpr=Math.max(1,window.devicePixelRatio||1);
 const hist={};
@@ -199,13 +219,13 @@ function expHTML(exp){
  }).join('');
 }
 function progress(){
- const n=Q.filter(q=>S.ans[q.id]).length;
- if(S.graded){const k=Q.filter(q=>S.ans[q.id]===q.ans).length;$('ptxt').innerHTML=`채점 완료 <b>${k}</b> / ${Q.length} 정답`;$('pbar').style.width=(k/Q.length*100)+'%'}
- else{$('ptxt').innerHTML=`<b>${n}</b> / ${Q.length} 풀이`;$('pbar').style.width=(n/Q.length*100)+'%'}
+ const n=Q.filter(q=>S.ans[q.id]).length,G=Q.filter(isG),k=G.filter(q=>S.ans[q.id]===q.ans).length;
+ $('ptxt').innerHTML=`<b>${n}</b> / ${Q.length}`+(G.length?` · 정답 ${k}/${G.length}`:'');
+ $('pbar').style.width=(n/Q.length*100)+'%';
 }
 function render(){
- const q=Q[cur],my=S.ans[q.id],g=S.graded;
- qbox.innerHTML=`<div class="meta"><span>${esc(secName(q.sec))} · ${+q.no}번</span><span class="src">${esc(q.src)}</span></div>`
+ const q=Q[cur],my=S.ans[q.id],g=isG(q);
+ qbox.innerHTML=`<div class="meta"><span>${esc(secName(q.sec))} · ${+q.no}번${S.mk[q.id]?'<span class="mtag">● 오답 마크</span>':''}</span><span class="src">${esc(q.src)}</span></div>`
   +`<div class="qt"><b>${+q.no}.</b>${esc(q.q)}</div>`
   +(q.box.length?`<div class="box">${q.box.map(b=>`<p>${b.t==='i'?hang(b.x):esc(b.x)}</p>`).join('')}</div>`:'')
   +`<div class="chs">${q.ch.map((x,i)=>{
@@ -220,7 +240,8 @@ function render(){
   $('expw').hidden=false;
  }else $('expw').hidden=true;
  $('prev').disabled=cur===0;
- $('next').textContent=cur<Q.length-1?'다음':(g?'결과 보기':'채점하기');
+ $('next').textContent=cur<Q.length-1?'다음':(allG()?'결과 보기':'채점하기');
+ $('mkbtn').innerHTML=S.mk[q.id]?'오답 마크 해제<small>이 문제의 표시를 지워요</small>':'오답 마크<small>다시 볼 문제로 표시해요</small>';
  progress();
  requestAnimationFrame(fit);
 }
@@ -261,9 +282,24 @@ function pos(e){const r=live.getBoundingClientRect();return[+((e.clientX-r.left-
 
 let D=null,pan=null,raf=0;
 function paint(){raf=0;if(!D||D.er)return;lctx.clearRect(0,0,SW,H);drawS(lctx,D.s)}
+function sd(p,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+ const t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;
+ return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+}
+function hit(s,p,r){
+ if(s.p.length===1)return Math.hypot(s.p[0][0]-p[0],s.p[0][1]-p[1])<r;
+ for(let i=1;i<s.p.length;i++)if(sd(p,s.p[i-1],s.p[i])<r)return true;
+ return false;
+}
+function straight(p0,p){
+ const dx=p[0]-p0[0],dy=p[1]-p0[1];
+ if(Math.abs(dy)<=Math.abs(dx)*0.105)return[p[0],p0[1],p[2]];
+ return p;
+}
 function rub(p){
  const a=strokes();
- const keep=a.filter(s=>{const r=(14+(s.k==='hl'?9:0))/CW;return !s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<r)});
+ const keep=a.filter(s=>!hit(s,p,(14+(s.k==='hl'?9:0))/CW));
  if(keep.length!==a.length){setInk(keep);D.n++;redraw()}
 }
 live.addEventListener('pointerdown',e=>{
@@ -283,7 +319,8 @@ live.addEventListener('pointermove',e=>{
  if(pan&&e.pointerId===pan.id){sc.scrollTop=pan.s-(e.clientY-pan.y);return}
  if(!D||e.pointerId!==D.id)return;
  let ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev.length)ev=[e];
- for(const v of ev){const p=pos(v);if(D.er)rub(p);else D.s.p.push(p)}
+ if(D.s&&D.s.k==='hl'){const p0=D.s.p[0];D.s.p=[p0,straight(p0,pos(e))]}
+ else for(const v of ev){const p=pos(v);if(D.er)rub(p);else D.s.p.push(p)}
  if(!D.er&&!raf)raf=requestAnimationFrame(paint);
 });
 function end(e){
@@ -298,19 +335,19 @@ live.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- 답안·이동 ---------- */
 $('omr').addEventListener('click',e=>{
- const b=e.target.closest('[data-i]');if(!b||S.graded)return;
+ const b=e.target.closest('[data-i]');if(!b||isG(Q[cur]))return;
  const i=+b.dataset.i;if(S.ans[id()]===i)delete S.ans[id()];else S.ans[id()]=i;
  render();save();
 });
 $('prev').addEventListener('click',()=>{if(cur>0)go(cur-1)});
 $('next').addEventListener('click',()=>{
- if(cur<Q.length-1)go(cur+1);else if(S.graded)showRes();else tryGrade();
+ if(cur<Q.length-1)go(cur+1);else if(allG())showRes();else tryGrade();
 });
 
 function showList(){
- const g=S.graded;
- $('lstcard').innerHTML=`<h2>문제 목록</h2><p>번호를 누르면 그 문제로 가요.</p><div class="gd">${Q.map((q,i)=>{
-   let k='gb';if(S.ans[q.id])k+=' done';if(g)k+=S.ans[q.id]===q.ans?' ok':' no';if(i===cur)k+=' cur';
+ const g=allG();
+ $('lstcard').innerHTML=`<h2>문제 목록</h2><p>번호를 누르면 그 문제로 가요. 빨간 점은 오답 마크한 문제예요.</p><div class="gd">${Q.map((q,i)=>{
+   let k='gb';if(S.ans[q.id])k+=' done';if(isG(q))k+=S.ans[q.id]===q.ans?' ok':' no';if(S.mk[q.id])k+=' mk';if(i===cur)k+=' cur';
    return `<button class="${k}" data-g="${i}" aria-label="${+q.no}번">${+q.no}</button>`}).join('')}</div><div class="ra"><button class="btn" id="lclose">닫기</button><button class="btn pri" id="lgrade">${g?'결과 보기':'채점하기'}</button></div>`;
  $('lst').hidden=false;
 }
@@ -319,34 +356,63 @@ $('lstcard').addEventListener('click',e=>{
  const b=e.target.closest('[data-g]');
  if(b){$('lst').hidden=true;go(+b.dataset.g);return}
  if(e.target.closest('#lclose'))$('lst').hidden=true;
- if(e.target.closest('#lgrade')){$('lst').hidden=true;S.graded?showRes():tryGrade()}
+ if(e.target.closest('#lgrade')){$('lst').hidden=true;allG()?showRes():tryGrade()}
 });
 
 let onYes=null;
-function ask(msg,fn,yes){$('dlgmsg').textContent=msg;$('dlgyes').textContent=yes||'채점하기';onYes=fn;$('dlg').hidden=false;$('dlgyes').focus()}
+function ask(msg,fn){$('dlgmsg').textContent=msg;onYes=fn;$('dlg').hidden=false;$('dlgyes').focus()}
 $('dlgno').addEventListener('click',()=>{$('dlg').hidden=true});
 $('dlgyes').addEventListener('click',()=>{$('dlg').hidden=true;if(onYes)onYes()});
 function tryGrade(){
- const miss=Q.filter(q=>!S.ans[q.id]);
+ const miss=Q.filter(q=>!S.ans[q.id]&&!isG(q));
  if(miss.length)ask(miss.length<=8?`${miss.map(q=>+q.no).join(', ')}번 답을 아직 고르지 않았어요. 그대로 채점할까요?`:`답을 고르지 않은 문제가 ${miss.length}개 있어요. 그대로 채점할까요?`,grade);else grade();
 }
-function grade(){S.graded=true;save();render();showRes()}
+function grade(){Q.forEach(q=>S.gr[q.id]=true);save();render();showRes()}
+let tt=0;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2200)}
+function gradeOne(){
+ const q=Q[cur];
+ if(isG(q))return toast('이미 채점한 문제예요');
+ if(!S.ans[q.id])return toast('답을 먼저 골라 주세요');
+ S.gr[q.id]=true;save();render();
+ toast(S.ans[q.id]===q.ans?'정답이에요':'틀렸어요 · 아래에 해설이 있어요');
+}
+function gradeDone(){
+ const L=Q.filter(q=>S.ans[q.id]&&!isG(q));
+ if(!L.length)return toast('새로 채점할 푼 문제가 없어요');
+ L.forEach(q=>S.gr[q.id]=true);save();render();showRes();
+}
+function toggleMark(){
+ const q=Q[cur];
+ if(S.mk[q.id])delete S.mk[q.id];else S.mk[q.id]=true;
+ save();render();toast(S.mk[q.id]?'오답 마크했어요':'오답 마크를 지웠어요');
+}
+const menu=$('menu');
+function menuOpen(v){menu.hidden=!v;$('gbtn').setAttribute('aria-expanded',v)}
+$('gbtn').addEventListener('click',e=>{e.stopPropagation();menuOpen(menu.hidden)});
+menu.addEventListener('click',e=>{
+ const b=e.target.closest('[data-m]');if(!b)return;
+ menuOpen(false);
+ ({one:gradeOne,done:gradeDone,mark:toggleMark})[b.dataset.m]();
+});
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.gm'))menuOpen(false)});
 function showRes(){
- const ok=Q.filter(q=>S.ans[q.id]===q.ans).length;
+ const G=Q.filter(isG),ok=G.filter(q=>S.ans[q.id]===q.ans).length;
  const cut=s=>s.length>32?s.slice(0,32)+'…':s;
- $('rescard').innerHTML=`<p class="big">${ok}<small> / ${Q.length}</small></p><p>문항을 누르면 내가 쓴 필기가 그대로 남은 채로 다시 보고, 아래에서 해설도 볼 수 있어요.</p><div class="rows">${Q.map((q,i)=>{
+ $('rescard').innerHTML=`<p class="big">${ok}<small> / ${G.length}</small></p><p>채점한 ${G.length}문제 결과예요${G.length<Q.length?` (전체 ${Q.length}문제 중)`:''}. 문항을 누르면 내가 쓴 필기가 그대로 남은 채로 다시 보고, 아래에서 해설도 볼 수 있어요.</p><div class="rows">${Q.map((q,i)=>{
+   if(!isG(q))return '';
    const m=S.ans[q.id],o=m===q.ans;
-   return `<button class="row ${o?'ok':'no'}" data-r="${i}"><b>${+q.no}</b><span class="rt">${esc(cut(q.q))}</span><span>내 답 ${m?N[m-1]:'—'}</span><span>정답 ${N[q.ans-1]}</span><em>${o?'O':'X'}</em></button>`}).join('')}</div><div class="ra"><button class="btn" id="again">처음부터 다시 풀기</button><button class="btn pri" id="back">문제로 돌아가기</button></div>`;
+   return `<button class="row ${o?'ok':'no'}" data-r="${i}"><b>${+q.no}</b><span class="rt">${S.mk[q.id]?'<span class="mtag" style="margin:0 6px 0 0">●</span>':''}${esc(cut(q.q))}</span><span>내 답 ${m?N[m-1]:'—'}</span><span>정답 ${N[q.ans-1]}</span><em>${o?'O':'X'}</em></button>`}).join('')}</div><div class="ra"><button class="btn" id="again">처음부터 다시 풀기</button><button class="btn pri" id="back">문제로 돌아가기</button></div>`;
  $('res').hidden=false;
 }
 $('rescard').addEventListener('click',e=>{
  const r=e.target.closest('[data-r]');
  if(r){$('res').hidden=true;go(+r.dataset.r);return}
  if(e.target.closest('#back'))$('res').hidden=true;
- if(e.target.closest('#again'))ask('답과 필기를 모두 지우고 1번부터 다시 풀까요?',()=>{S={ans:{},ink:{},graded:false,cur:0};for(const k in hist)delete hist[k];$('res').hidden=true;go(0)},'다시 풀기');
+ if(e.target.closest('#again'))ask('답, 채점, 필기를 모두 지우고 1번부터 다시 풀까요? 오답 마크는 남겨 둬요.',()=>{S={ans:{},ink:{},gr:{},mk:S.mk,cur:0};for(const k in hist)delete hist[k];$('res').hidden=true;go(0)});
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){$('res').hidden=true;$('dlg').hidden=true;$('lst').hidden=true}
+ if(e.key==='Escape'){$('res').hidden=true;$('dlg').hidden=true;$('lst').hidden=true;menuOpen(false)}
  if(!$('res').hidden||!$('dlg').hidden||!$('lst').hidden)return;
  if(e.key==='ArrowRight'&&cur<Q.length-1)go(cur+1);
  if(e.key==='ArrowLeft'&&cur>0)go(cur-1);
