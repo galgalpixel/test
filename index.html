@@ -72,8 +72,9 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 </div>
 
 <style>
-#scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--txt)}
-.sheet{position:relative;padding:26px 20px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#zw{position:relative;overflow:hidden}
+#scroller{flex:1;overflow:auto;overscroll-behavior:contain;background:#fff;color:var(--txt)}
+.sheet{transform-origin:0 0;position:relative;padding:26px 20px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
 #live{touch-action:none;cursor:crosshair}
 .col{max-width:860px;margin:0 auto}
@@ -106,6 +107,7 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
 .tw{overflow-x:auto}
 </style>
 <main id="scroller">
+  <div id="zw">
   <div class="sheet" id="sheet">
     <div class="col" id="col">
       <div id="qbox"></div>
@@ -113,6 +115,7 @@ button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
     </div>
     <canvas id="ink"></canvas>
     <canvas id="live"></canvas>
+  </div>
   </div>
   <section class="expw" id="expw" hidden><div class="col exp" id="exp"></div></section>
 </main>
@@ -163,7 +166,7 @@ const TOOLS=[
 const N='①②③④⑤',K='penquiz:'+DATA.key;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sc=$('scroller'),sheet=$('sheet'),col=$('col'),qbox=$('qbox'),ink=$('ink'),live=$('live');
+const zw=$('zw'),sc=$('scroller'),sheet=$('sheet'),col=$('col'),qbox=$('qbox'),ink=$('ink'),live=$('live');
 const ictx=ink.getContext('2d'),lctx=live.getContext('2d');
 document.title=DATA.title;$('title').textContent=DATA.title;
 
@@ -172,7 +175,7 @@ if(!S||!S.ans)S={ans:{},ink:{},cur:0};
 S.gr=S.gr||{};S.mk=S.mk||{};
 if(S.graded){Q.forEach(q=>S.gr[q.id]=true);delete S.graded}
 const isG=q=>!!S.gr[q.id],allG=()=>Q.every(isG);
-let cur=Math.min(S.cur||0,Q.length-1),tool='pen',finger=false,SW=1,H=1,CL=0,CW=1;
+let cur=Math.min(S.cur||0,Q.length-1),tool='pen',SW=1,H=1,CL=0,CW=1;
 const dpr=Math.max(1,window.devicePixelRatio||1);
 const hist={};
 const id=()=>Q[cur].id;
@@ -185,19 +188,16 @@ const secName=n=>{const s=DATA.sections.find(x=>x.n===n);return s?s.n+'절 '+s.t
 const ER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16l9-9 6 6-7 7H7z"/><path d="M9 11l6 6"/><path d="M12 20h8"/></svg>';
 const UN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
 const CLR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
-const FG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v4a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg>';
 $('tools').innerHTML=TOOLS.map(t=>`<button class="tl" data-t="${t.id}" aria-pressed="${t.id===tool}" title="${t.l}">${t.id==='er'?ER:`<i style="background:${t.c}"></i>`}<span>${t.l}</span></button>`).join('')
  +'<span class="sep"></span>'
  +`<button class="tl" id="undo" title="되돌리기">${UN}<span>되돌리기</span></button>`
- +`<button class="tl" id="clear" title="이 문제 필기 지우기">${CLR}<span>전체 지우기</span></button>`
- +`<button class="tl" id="finger" aria-pressed="false" title="손가락으로도 쓰기">${FG}<span>손가락 필기</span></button>`;
+ +`<button class="tl" id="clear" title="이 문제 필기 지우기">${CLR}<span>전체 지우기</span></button>`;
 
 $('tools').addEventListener('click',e=>{
  const b=e.target.closest('[data-t]');if(!b)return;
  tool=b.dataset.t;
  document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));
 });
-$('finger').addEventListener('click',()=>{finger=!finger;$('finger').setAttribute('aria-pressed',finger)});
 $('undo').addEventListener('click',()=>{const h=hist[id()];if(h&&h.length){setInk(h.pop());redraw();save()}});
 $('clear').addEventListener('click',()=>{if(!strokes().length)return;H_().push(strokes().slice());setInk([]);redraw();save()});
 
@@ -241,15 +241,37 @@ function render(){
  progress();
  requestAnimationFrame(fit);
 }
-function go(i){cur=i;sc.scrollTop=0;render();save()}
+function go(i){cur=i;sc.scrollTop=0;sc.scrollLeft=0;render();save()}
 
 /* ---------- 필기 ---------- */
+/* 확대·축소: 문제지(글자+필기)를 통째로 키운다. 줄바꿈은 그대로라 필기 위치가 어긋나지 않음 */
+let Z=Math.min(3,Math.max(1,+S.z||1)),BW=1;
+function layout(){
+ BW=sc.clientWidth||1;
+ if(sheet.style.width!==BW+'px')sheet.style.width=BW+'px';
+ sheet.style.transform=Z===1?'':`scale(${Z})`;
+ zw.style.width=BW*Z+'px';
+ zw.style.height=sheet.offsetHeight*Z+'px';
+}
 function fit(){
- SW=sheet.clientWidth;H=sheet.offsetHeight;CL=col.offsetLeft;CW=col.clientWidth||1;
- for(const [c,x] of [[ink,ictx],[live,lctx]]){c.width=Math.round(SW*dpr);c.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0)}
+ layout();
+ SW=BW;H=sheet.offsetHeight;CL=col.offsetLeft;CW=col.clientWidth||1;
+ const k=Math.min(dpr*Z,Math.sqrt(2.4e7/(SW*H)));
+ for(const [c,x] of [[ink,ictx],[live,lctx]]){c.width=Math.round(SW*k);c.height=Math.round(H*k);x.setTransform(k,0,0,k,0,0)}
  redraw();
 }
-const ro=new ResizeObserver(()=>fit());ro.observe(sheet);
+const ro=new ResizeObserver(()=>fit());ro.observe(sheet);ro.observe(sc);
+function zoomAt(z,mx,my){
+ const cx=(sc.scrollLeft+mx)/Z,cy=(sc.scrollTop+my)/Z;
+ Z=Math.min(3,Math.max(1,z));layout();
+ sc.scrollLeft=cx*Z-mx;sc.scrollTop=cy*Z-my;
+}
+let wt=0;
+sc.addEventListener('wheel',e=>{
+ if(!e.ctrlKey)return;e.preventDefault();
+ const r=sc.getBoundingClientRect();zoomAt(Z*Math.exp(-e.deltaY*0.01),e.clientX-r.left,e.clientY-r.top);
+ clearTimeout(wt);wt=setTimeout(()=>{fit();S.z=Z;save()},150);
+},{passive:false});
 
 function drawS(x,s){
  const P=s.p.map(a=>[CL+a[0]*CW,a[1]*CW,a[2]]);
@@ -274,7 +296,7 @@ function drawS(x,s){
 function redraw(){ictx.clearRect(0,0,SW,H);for(const s of strokes())drawS(ictx,s)}
 
 const pr=e=>e.pointerType==='pen'?Math.max(.08,e.pressure||.5):.5;
-function pos(e){const r=live.getBoundingClientRect();return[+((e.clientX-r.left-CL)/CW).toFixed(4),+((e.clientY-r.top)/CW).toFixed(4),+pr(e).toFixed(2)]}
+function pos(e){const r=live.getBoundingClientRect();return[+(((e.clientX-r.left)/Z-CL)/CW).toFixed(4),+(((e.clientY-r.top)/Z)/CW).toFixed(4),+pr(e).toFixed(2)]}
 
 let D=null,pan=null,raf=0;
 function paint(){raf=0;if(!D||D.er)return;lctx.clearRect(0,0,SW,H);drawS(lctx,D.s)}
@@ -295,13 +317,30 @@ function straight(p0,p){
 }
 function rub(p){
  const a=strokes();
- const keep=a.filter(s=>!hit(s,p,(14+(s.k==='hl'?9:0))/CW));
+ const keep=a.filter(s=>!hit(s,p,(14/Z+(s.k==='hl'?9:0))/CW));
  if(keep.length!==a.length){setInk(keep);D.n++;redraw()}
 }
+/* 손가락: 한 손가락은 밀어서 이동, 두 손가락은 확대·축소. 펜을 쓰는 중에는 손바닥으로 보고 무시 */
+const TP=new Map();let pin=null,lastPen=0;
+function gesture(){
+ const v=[...TP.entries()];
+ if(v.length>=2){
+  const a=v[0][1],b=v[1][1],r=sc.getBoundingClientRect(),mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+  pin={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:Z,cx:(sc.scrollLeft+mx)/Z,cy:(sc.scrollTop+my)/Z};pan=null;
+ }else if(v.length===1){pin=null;pan={id:v[0][0],x:v[0][1].x,y:v[0][1].y,sl:sc.scrollLeft,st:sc.scrollTop}}
+ else{pin=null;pan=null}
+}
+function dropTouches(){if(pin){pin=null;fit();S.z=Z;save()}TP.clear();pan=null}
 live.addEventListener('pointerdown',e=>{
  const t=e.pointerType;
- if(t==='touch'&&!finger){if(!D)pan={id:e.pointerId,y:e.clientY,s:sc.scrollTop};return}
+ if(t==='touch'){
+  if(D||performance.now()-lastPen<600)return;
+  TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{live.setPointerCapture(e.pointerId)}catch(_){}
+  gesture();return;
+ }
  if(t==='mouse'&&e.button!==0)return;
+ if(t==='pen'){lastPen=performance.now();dropTouches()}
  if(D)return;
  pan=null;e.preventDefault();
  try{live.setPointerCapture(e.pointerId)}catch(_){}
@@ -312,7 +351,17 @@ live.addEventListener('pointerdown',e=>{
  if(D.er)rub(pos(e));else paint();
 });
 live.addEventListener('pointermove',e=>{
- if(pan&&e.pointerId===pan.id){sc.scrollTop=pan.s-(e.clientY-pan.y);return}
+ if(e.pointerType==='pen')lastPen=performance.now();
+ if(TP.has(e.pointerId)){
+  TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pin&&TP.size>=2){
+   const v=[...TP.values()],a=v[0],b=v[1],r=sc.getBoundingClientRect();
+   const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+   Z=Math.min(3,Math.max(1,pin.z0*Math.hypot(a.x-b.x,a.y-b.y)/pin.d0));layout();
+   sc.scrollLeft=pin.cx*Z-mx;sc.scrollTop=pin.cy*Z-my;
+  }else if(pan&&e.pointerId===pan.id){sc.scrollLeft=pan.sl-(e.clientX-pan.x);sc.scrollTop=pan.st-(e.clientY-pan.y)}
+  return;
+ }
  if(!D||e.pointerId!==D.id)return;
  let ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev.length)ev=[e];
  if(D.s&&D.s.k==='hl'){const p0=D.s.p[0];D.s.p=[p0,straight(p0,pos(e))]}
@@ -320,7 +369,11 @@ live.addEventListener('pointermove',e=>{
  if(!D.er&&!raf)raf=requestAnimationFrame(paint);
 });
 function end(e){
- if(pan&&e.pointerId===pan.id)pan=null;
+ if(TP.has(e.pointerId)){
+  TP.delete(e.pointerId);
+  if(pin&&TP.size<2){pin=null;fit();S.z=Z;save()}
+  gesture();return;
+ }
  if(!D||e.pointerId!==D.id)return;
  if(D.er){if(!D.n)H_().pop()}else strokes().push(D.s);
  D=null;cancelAnimationFrame(raf);raf=0;lctx.clearRect(0,0,SW,H);redraw();save();
