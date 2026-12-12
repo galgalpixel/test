@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>펜으로 푸는 문제집</title>
+<meta name="theme-color" content="#1b2445">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--desk:#1b2445;--desk2:#243059;--paper:#fff;--pink:#ffffff;--txt:#14161c;--mute:#6b7080;--acc:#e63946;--ok:#1a9a4b;--line:#dfe2ea}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:#eef1fa;font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{padding:10px 16px 8px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--desk);border-bottom:1px solid #ffffff1a}
+.ttl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ttl h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+#qnav{display:flex;gap:6px;flex-wrap:wrap}
+.qn{width:34px;height:34px;border-radius:50%;border:1.5px solid #ffffff55;font-size:14px;font-weight:600}
+.qn.done{background:#ffffff26}
+.qn.cur{background:#fff;color:var(--desk);border-color:#fff}
+.qn.ok{border-color:#4fd18b}.qn.no{border-color:#ff7b86}
+.qn.cur.ok{background:#4fd18b;color:#0b2a17;border-color:#4fd18b}.qn.cur.no{background:#ff7b86;color:#3a0a10;border-color:#ff7b86}
+#tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tl{height:44px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:7px;font-size:14px;color:#c9cfe2}
+.tl i{width:16px;height:16px;border-radius:50%;border:2px solid #ffffffaa}
+.tl svg{width:18px;height:18px}
+.tl[aria-pressed=true]{background:#fff;color:var(--desk)}
+.tl[aria-pressed=true] i{border-color:var(--desk)}
+.sep{width:1px;height:26px;background:#ffffff2a;margin:0 4px}
+@media(max-width:700px){.tl span{display:none}.tl{padding:0 10px}}
+</style>
+<header class="bar">
+  <div class="ttl">
+    <h1>펜으로 푸는 문제집</h1>
+    <nav id="qnav" aria-label="문항 이동"></nav>
+  </div>
+  <div id="tools" role="toolbar" aria-label="필기 도구"></div>
+</header>
+
+<style>
+#scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 14px 28px;position:relative}
+.sheet{position:relative;max-width:820px;margin:0 auto;background:var(--paper);color:var(--txt);border-radius:6px;box-shadow:0 18px 40px #0006;padding:34px clamp(20px,5vw,52px) 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px}
+#live{touch-action:none;cursor:crosshair}
+.note{margin:0 0 18px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.qt{font:19px/1.75 "Noto Serif KR",serif;margin:0 0 20px;padding-left:1.5em;text-indent:-1.5em}
+.qt b{display:inline-block;width:1.5em;text-indent:0}
+.tag{font-size:13px;color:var(--mute);margin:0 0 6px}
+.chs{display:grid;gap:6px;font:18px/1.7 "Noto Serif KR",serif}
+.ch{margin:0;padding:8px 10px 8px calc(1.8em + 10px);text-indent:-1.8em;border-radius:8px}
+.ch span{display:inline-block;width:1.8em;text-indent:0}
+.ch.ok{background:#e2f5e9;box-shadow:inset 4px 0 var(--ok)}
+.ch.no{background:#fde7ea;box-shadow:inset 4px 0 var(--acc)}
+.memo{margin-top:28px;min-height:42vh;border-top:1px dashed #c9cdd8;background-image:radial-gradient(#d6d9e2 1.1px,transparent 1.2px);background-size:24px 24px;background-position:12px 12px;padding:10px 0 0;font-size:13px;color:#9aa0b0}
+</style>
+<main id="scroller">
+  <div class="sheet" id="sheet">
+    <p class="note"><span>테스트용 예시 문제 5개</span><span>펜은 쓰기, 손가락은 위아래로 넘기기</span></p>
+    <div id="qbox"></div>
+    <div class="memo">계산 · 메모</div>
+    <canvas id="ink"></canvas>
+    <canvas id="live"></canvas>
+  </div>
+</main>
+
+<style>
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--desk2);border-top:1px solid #ffffff1a}
+.nv{height:48px;padding:0 18px;border-radius:12px;background:#ffffff1a;font-weight:600;font-size:15px}
+.nv:disabled{opacity:.35;cursor:default}
+.nv.go{background:var(--acc);color:#fff}
+#omr{display:flex;gap:clamp(6px,2vw,16px);align-items:center}
+.o{width:clamp(44px,9vw,56px);height:clamp(44px,9vw,56px);border-radius:50%;border:2px solid #ffffff88;font:700 19px "Noto Sans KR",sans-serif;color:#fff}
+.o.on{background:#fff;color:var(--desk);border-color:#fff}
+.o.ok{border-color:#4fd18b;box-shadow:0 0 0 3px #4fd18b55}
+.o.no{background:var(--acc);border-color:var(--acc);color:#fff}
+.o.on.ok{background:#4fd18b;border-color:#4fd18b;color:#0b2a17}
+.o:disabled{cursor:default}
+</style>
+<footer class="foot">
+  <button class="nv" id="prev">이전</button>
+  <div id="omr" role="group" aria-label="답안 표기"></div>
+  <button class="nv go" id="next">다음</button>
+</footer>
+
+<style>
+.layer{position:fixed;inset:0;background:#0b1020cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.layer[hidden]{display:none}
+.card{background:#fff;color:var(--txt);border-radius:14px;padding:26px;width:min(620px,100%);max-height:92dvh;overflow:auto}
+.big{font:700 52px/1.05 "Noto Sans KR",sans-serif;margin:0 0 6px}
+.big small{font-size:24px;color:var(--mute);font-weight:600}
+.card p{margin:0 0 16px;color:#454a58}
+.rows{display:grid;gap:6px;margin-bottom:18px}
+.row{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto 1.6em;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;background:#f3f4f8;font-size:15px;min-height:44px}
+.row .rt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#454a58}
+.row em{font-style:normal;font-weight:700;font-size:18px;text-align:center}
+.row.ok em{color:var(--ok)}.row.no em{color:var(--acc)}
+.row.no{background:#fdeef0}
+.ra{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{height:46px;padding:0 18px;border-radius:10px;background:#eceef4;font-weight:600}
+.btn.pri{background:var(--desk);color:#fff}
+@media(max-width:520px){.row{grid-template-columns:2em auto auto 1.6em}.row .rt{display:none}}
+</style>
+<div class="layer" id="res" hidden><div class="card" id="rescard" role="dialog" aria-label="채점 결과"></div></div>
+<div class="layer" id="dlg" hidden><div class="card" role="dialog" aria-modal="true"><p id="dlgmsg"></p><div class="ra"><button class="btn" id="dlgno">취소</button><button class="btn pri" id="dlgyes">채점하기</button></div></div></div>
+
+<script>
+{
+const Q=[
+ {tag:'회계원리',t:'다음 중 재무상태표상 자산에 해당하지 않는 것은?',c:['매출채권','재고자산','선수금','건물','현금및현금성자산'],a:3},
+ {tag:'회계원리',t:'기초자산 1,000,000원, 기초부채 400,000원이다. 당기순이익이 150,000원이고 기중에 50,000원을 추가 출자했다면 기말자본은 얼마인가? (배당은 없다)',c:['650,000원','700,000원','750,000원','800,000원','850,000원'],a:4},
+ {tag:'미시경제',t:'수요의 가격탄력성이 1보다 큰 구간에서 기업이 가격을 내리면 총수입은 어떻게 되는가?',c:['증가한다','감소한다','변하지 않는다','처음에는 증가하다가 감소한다','주어진 정보로는 알 수 없다'],a:1},
+ {tag:'회계원리',t:'취득원가 1,000,000원, 잔존가치 100,000원, 내용연수 5년인 기계장치를 정액법으로 상각할 때 연간 감가상각비는?',c:['100,000원','180,000원','200,000원','220,000원','250,000원'],a:2},
+ {tag:'거시경제',t:'국내총생산(GDP)에 관한 설명으로 옳지 않은 것은?',c:['명목GDP는 해당 연도의 가격으로 계산한 최종생산물의 시장가치이다.','GDP 디플레이터는 명목GDP를 실질GDP로 나눈 값에 100을 곱하여 구한다.','생산 과정에 투입된 중간재의 가치도 GDP에 포함하여 계산한다.','가정주부의 가사노동은 시장에서 거래되지 않으므로 GDP에 포함되지 않는다.','외국인이 국내에서 생산한 부가가치는 우리나라 GDP에 포함된다.'],a:3}
+];
+const TOOLS=[
+ {id:'pen',c:'#16181d',l:'검정 펜'},
+ {id:'red',c:'#d62839',l:'빨간 펜'},
+ {id:'blue',c:'#1f4fd1',l:'파란 펜'},
+ {id:'hl',c:'#ffd60a',l:'형광펜'},
+ {id:'er',l:'지우개'}
+];
+const N='①②③④⑤',K='penquiz-v1';
+const $=id=>document.getElementById(id);
+const sc=$('scroller'),sheet=$('sheet'),qbox=$('qbox'),ink=$('ink'),live=$('live');
+const ictx=ink.getContext('2d'),lctx=live.getContext('2d');
+let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.ans)S={ans:{},ink:{},graded:false,cur:0};
+let cur=Math.min(S.cur||0,Q.length-1),tool='pen',finger=false,W=1,H=1;
+const dpr=Math.max(1,window.devicePixelRatio||1);
+const hist={};
+const save=()=>{S.cur=cur;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const strokes=()=>S.ink[cur]||(S.ink[cur]=[]);
+const H_=()=>hist[cur]||(hist[cur]=[]);
+
+const ER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16l9-9 6 6-7 7H7z"/><path d="M9 11l6 6"/><path d="M12 20h8"/></svg>';
+const UN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
+const CL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+const FG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 014 0v6"/><path d="M13 10a2 2 0 014 0v4a7 7 0 01-7 7 6 6 0 01-5-3l-2-4a2 2 0 013-2l2 2"/></svg>';
+$('tools').innerHTML=TOOLS.map(t=>`<button class="tl" data-t="${t.id}" aria-pressed="${t.id===tool}" title="${t.l}">${t.id==='er'?ER:`<i style="background:${t.c}"></i>`}<span>${t.l}</span></button>`).join('')
+ +'<span class="sep"></span>'
+ +`<button class="tl" id="undo" title="되돌리기">${UN}<span>되돌리기</span></button>`
+ +`<button class="tl" id="clear" title="이 문제 필기 지우기">${CL}<span>전체 지우기</span></button>`
+ +`<button class="tl" id="finger" aria-pressed="false" title="손가락으로도 쓰기">${FG}<span>손가락 필기</span></button>`;
+
+$('tools').addEventListener('click',e=>{
+ const b=e.target.closest('[data-t]');if(!b)return;
+ tool=b.dataset.t;
+ document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+$('finger').addEventListener('click',()=>{finger=!finger;$('finger').setAttribute('aria-pressed',finger)});
+$('undo').addEventListener('click',()=>{const h=hist[cur];if(h&&h.length){S.ink[cur]=h.pop();redraw();save()}});
+$('clear').addEventListener('click',()=>{if(!strokes().length)return;H_().push(strokes().slice());S.ink[cur]=[];redraw();save()});
+
+function render(){
+ const q=Q[cur],my=S.ans[cur],g=S.graded;
+ qbox.innerHTML=`<p class="tag">${q.tag}</p><div class="qt"><b>${cur+1}.</b>${q.t}</div><div class="chs">${q.c.map((x,i)=>{
+   let k='ch';if(g&&i+1===q.a)k+=' ok';if(g&&my===i+1&&my!==q.a)k+=' no';
+   return `<p class="${k}"><span>${N[i]}</span>${x}</p>`}).join('')}</div>`;
+ $('omr').innerHTML=[1,2,3,4,5].map(i=>{
+   let k='o';if(my===i)k+=' on';if(g&&i===q.a)k+=' ok';if(g&&my===i&&i!==q.a)k+=' no';
+   return `<button class="${k}" data-i="${i}" ${g?'disabled':''} aria-label="${i}번" aria-pressed="${my===i}">${i}</button>`}).join('');
+ $('qnav').innerHTML=Q.map((x,i)=>{
+   let k='qn';if(i===cur)k+=' cur';if(S.ans[i])k+=' done';if(g)k+=S.ans[i]===x.a?' ok':' no';
+   return `<button class="${k}" data-q="${i}" aria-label="${i+1}번 문제">${i+1}</button>`}).join('');
+ $('prev').disabled=cur===0;
+ $('next').textContent=cur<Q.length-1?'다음':(g?'결과 보기':'채점하기');
+ requestAnimationFrame(fit);
+}
+function go(i){cur=i;sc.scrollTop=0;render();save()}
+
+function fit(){
+ W=sheet.clientWidth;H=sheet.offsetHeight;
+ for(const [c,x] of [[ink,ictx],[live,lctx]]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0)}
+ redraw();
+}
+new ResizeObserver(()=>fit()).observe(sheet);
+
+function drawS(x,s){
+ const P=s.p.map(a=>[a[0]*W,a[1]*W,a[2]]);
+ x.save();x.lineCap='round';x.lineJoin='round';x.strokeStyle=s.c;
+ if(s.k==='hl'){
+  x.globalAlpha=.38;x.lineWidth=s.w;x.beginPath();x.moveTo(P[0][0],P[0][1]);
+  for(const p of P)x.lineTo(p[0],p[1]);
+  if(P.length===1)x.lineTo(P[0][0]+.1,P[0][1]);
+  x.stroke();x.restore();return;
+ }
+ const lw=p=>s.w*(.35+1.1*p);
+ if(P.length<3){
+  const l=P[P.length-1];x.lineWidth=lw(P[0][2]);x.beginPath();x.moveTo(P[0][0],P[0][1]);x.lineTo(l[0]+.01,l[1]);x.stroke();x.restore();return;
+ }
+ let m0=P[0];
+ for(let i=1;i<P.length-1;i++){
+  const a=P[i],b=P[i+1],m1=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  x.lineWidth=lw(a[2]);x.beginPath();x.moveTo(m0[0],m0[1]);x.quadraticCurveTo(a[0],a[1],m1[0],m1[1]);x.stroke();m0=m1;
+ }
+ const l=P[P.length-1];x.lineWidth=lw(l[2]);x.beginPath();x.moveTo(m0[0],m0[1]);x.lineTo(l[0],l[1]);x.stroke();x.restore();
+}
+function redraw(){ictx.clearRect(0,0,W,H);for(const s of strokes())drawS(ictx,s)}
+
+const pr=e=>e.pointerType==='pen'?Math.max(.08,e.pressure||.5):.5;
+function pos(e){const r=live.getBoundingClientRect();return[+((e.clientX-r.left)/W).toFixed(4),+((e.clientY-r.top)/W).toFixed(4),+pr(e).toFixed(2)]}
+
+let D=null,pan=null,raf=0;
+function paint(){raf=0;if(!D||D.er)return;lctx.clearRect(0,0,W,H);drawS(lctx,D.s)}
+function rub(p){
+ const a=strokes();
+ const keep=a.filter(s=>{const r=(14+(s.k==='hl'?9:0))/W;return !s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<r)});
+ if(keep.length!==a.length){S.ink[cur]=keep;D.n++;redraw()}
+}
+live.addEventListener('pointerdown',e=>{
+ const t=e.pointerType;
+ if(t==='touch'&&!finger){if(!D)pan={id:e.pointerId,y:e.clientY,s:sc.scrollTop};return}
+ if(t==='mouse'&&e.button!==0)return;
+ if(D)return;
+ pan=null;e.preventDefault();
+ try{live.setPointerCapture(e.pointerId)}catch(_){}
+ const er=tool==='er'||(e.buttons&32)||(t==='pen'&&(e.buttons&2));
+ H_().push(strokes().slice());
+ const T=TOOLS.find(x=>x.id===tool);
+ D={id:e.pointerId,er:!!er,n:0,s:er?null:{k:tool==='hl'?'hl':'pen',c:T.c,w:tool==='hl'?18:2.4,p:[pos(e)]}};
+ if(D.er)rub(pos(e));else paint();
+});
+live.addEventListener('pointermove',e=>{
+ if(pan&&e.pointerId===pan.id){sc.scrollTop=pan.s-(e.clientY-pan.y);return}
+ if(!D||e.pointerId!==D.id)return;
+ let ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev.length)ev=[e];
+ for(const v of ev){const p=pos(v);if(D.er)rub(p);else D.s.p.push(p)}
+ if(!D.er&&!raf)raf=requestAnimationFrame(paint);
+});
+function end(e){
+ if(pan&&e.pointerId===pan.id)pan=null;
+ if(!D||e.pointerId!==D.id)return;
+ if(D.er){if(!D.n)H_().pop()}else strokes().push(D.s);
+ D=null;cancelAnimationFrame(raf);raf=0;lctx.clearRect(0,0,W,H);redraw();save();
+}
+live.addEventListener('pointerup',end);
+live.addEventListener('pointercancel',end);
+live.addEventListener('contextmenu',e=>e.preventDefault());
+
+$('omr').addEventListener('click',e=>{
+ const b=e.target.closest('[data-i]');if(!b||S.graded)return;
+ const i=+b.dataset.i;if(S.ans[cur]===i)delete S.ans[cur];else S.ans[cur]=i;
+ render();save();
+});
+$('qnav').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)go(+b.dataset.q)});
+$('prev').addEventListener('click',()=>{if(cur>0)go(cur-1)});
+$('next').addEventListener('click',()=>{
+ if(cur<Q.length-1)go(cur+1);else if(S.graded)showRes();else tryGrade();
+});
+
+let onYes=null;
+function ask(msg,fn){$('dlgmsg').textContent=msg;onYes=fn;$('dlg').hidden=false;$('dlgyes').focus()}
+$('dlgno').addEventListener('click',()=>{$('dlg').hidden=true});
+$('dlgyes').addEventListener('click',()=>{$('dlg').hidden=true;if(onYes)onYes()});
+function tryGrade(){
+ const miss=Q.map((_,i)=>i).filter(i=>!S.ans[i]);
+ if(miss.length)ask(`${miss.map(i=>i+1).join(', ')}번 답을 아직 고르지 않았어요. 그대로 채점할까요?`,grade);else grade();
+}
+function grade(){S.graded=true;save();render();showRes()}
+function showRes(){
+ const ok=Q.filter((q,i)=>S.ans[i]===q.a).length;
+ const cut=s=>s.length>30?s.slice(0,30)+'…':s;
+ $('rescard').innerHTML=`<p class="big">${ok}<small> / ${Q.length}</small></p><p>문항을 누르면 내가 쓴 필기가 그대로 남은 채로 다시 볼 수 있어요.</p><div class="rows">${Q.map((q,i)=>{
+   const m=S.ans[i],o=m===q.a;
+   return `<button class="row ${o?'ok':'no'}" data-r="${i}"><b>${i+1}</b><span class="rt">${cut(q.t)}</span><span>내 답 ${m?N[m-1]:'—'}</span><span>정답 ${N[q.a-1]}</span><em>${o?'O':'X'}</em></button>`}).join('')}</div><div class="ra"><button class="btn" id="again">처음부터 다시 풀기</button><button class="btn pri" id="back">문제로 돌아가기</button></div>`;
+ $('res').hidden=false;
+}
+$('rescard').addEventListener('click',e=>{
+ const r=e.target.closest('[data-r]');
+ if(r){$('res').hidden=true;go(+r.dataset.r);return}
+ if(e.target.closest('#back'))$('res').hidden=true;
+ if(e.target.closest('#again')){S={ans:{},ink:{},graded:false,cur:0};for(const k in hist)delete hist[k];$('res').hidden=true;go(0)}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){$('res').hidden=true;$('dlg').hidden=true}
+ if(!$('res').hidden||!$('dlg').hidden)return;
+ if(e.key==='ArrowRight'&&cur<Q.length-1)go(cur+1);
+ if(e.key==='ArrowLeft'&&cur>0)go(cur-1);
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click()}
+});
+
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
